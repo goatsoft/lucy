@@ -74,8 +74,8 @@ app.scenes:goTo("Title")
 
 ## Where to go next
 
-- [Getting started](index.md): full walkthrough with scenes, state, dialogs and toasts
-- [Architecture](architecture.md): how the App, state, styling, input and scenes fit together
-- [Reactivity](reactivity.md): refs, computed values, watchers and declarative instances
-- [Components](components/index.md): every component, its props and examples
-- [API reference](reference/api.md): every export and type on `Lucy`
+- [Getting started](https://lucy.goatsoft.io/docs/): full walkthrough with scenes, state, dialogs and toasts
+- [Architecture](https://lucy.goatsoft.io/docs/architecture/): how the App, state, styling, input and scenes fit together
+- [Reactivity](https://lucy.goatsoft.io/docs/reactivity/): refs, computed values, watchers and declarative instances
+- [Components](https://lucy.goatsoft.io/docs/components/): every component, its props and light/dark previews
+- [API reference](https://lucy.goatsoft.io/docs/reference/api/): every export and type on `Lucy`

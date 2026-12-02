@@ -75,7 +75,7 @@ export default defineConfig({
     // Pages from src/pages, and every Markdown file under the repo's docs/ as /docs/….
     VueRouter({
       root: here,
-      routesFolder: [{ src: `${here}src/pages` }, { src: docs, path: 'docs/', exclude: ['**/adr/**', '**/plans/**', 'intro.md'] }],
+      routesFolder: [{ src: `${here}src/pages` }, { src: docs, path: 'docs/', exclude: ['**/adr/**', '**/plans/**', '**/intro.md'] }],
       extensions: ['.vue', '.md'],
       dts: process.env['VITEST'] ? false : `${here}src/typed-router.d.ts`,
       extendRoute(node) {

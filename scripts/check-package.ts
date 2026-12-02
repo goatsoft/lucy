@@ -53,25 +53,21 @@ const allowedIncludes = new Set([
   'README.md',
   'LICENSE',
   'default.project.json',
-  'docs/**/*.md',
-  '!docs/adr/**',
-  '!docs/plans/**',
+  'docs/intro.md',
   'src/**/*.luau',
   '!src/**/*.spec.luau',
   '!src/Testing/**',
 ])
 for (const entry of includes) {
   if (!allowedIncludes.has(entry)) {
-    problems.push(`pesde.toml: unexpected includes entry "${entry}" (only the Luau library and public docs may ship)`)
+    problems.push(`pesde.toml: unexpected includes entry "${entry}" (only the Luau library and docs/intro.md may ship)`)
   }
 }
 for (const required of [
   'pesde.toml',
   'README.md',
   'LICENSE',
-  'docs/**/*.md',
-  '!docs/adr/**',
-  '!docs/plans/**',
+  'docs/intro.md',
   'src/**/*.luau',
   '!src/**/*.spec.luau',
   '!src/Testing/**',

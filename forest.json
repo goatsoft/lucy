@@ -1,7 +1,7 @@
 {
   "name": "lucy",
   "author": "goatsoft",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Lucy: a UI and app framework for Roblox, built on Universal Styling",
   "license": "MIT",
   "repository": "https://github.com/goatsoft/lucy",

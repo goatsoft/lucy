@@ -4,6 +4,12 @@ What changed in each version of Lucy (`goatsoft/lucy`, published on pesde and
 Forest). The npm packages keep their own: `libs/icons/CHANGELOG.md` and
 `libs/mcp/CHANGELOG.md`.
 
+## 0.4.2
+
+Fixes:
+
+- Ship only `docs/intro.md` in the pesde package, linking to `lucy.goatsoft.io` for full component docs with light and dark previews instead of broken relative image paths.
+
 ## 0.4.1
 
 Fixes:

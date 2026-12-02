@@ -1,5 +1,5 @@
 name = "goatsoft/lucy"
-version = "0.4.1"
+version = "0.4.2"
 description = "Lucy: a UI and app framework for Roblox, built on Universal Styling"
 authors = ["GOATsoft <hello@goatsoft.io>"]
 repository = "https://github.com/goatsoft/lucy"
@@ -9,9 +9,7 @@ includes = [
 	"pesde.toml",
 	"README.md",
 	"LICENSE",
-	"docs/**/*.md",
-	"!docs/adr/**",
-	"!docs/plans/**",
+	"docs/intro.md",
 	"src/**/*.luau",
 	"!src/**/*.spec.luau",
 	"!src/Testing/**",
