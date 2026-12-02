@@ -5,7 +5,8 @@ export const SITE = {
   name: 'Lucy',
   url: 'https://lucy.goatsoft.io',
   repo: 'https://github.com/goatsoft/lucy',
-  wally: 'https://wally.run/package/goatsoft/lucy',
+  pesde: 'https://pesde.dev/packages/goatsoft/lucy',
+  forest: 'https://forest.dev',
   goatsoft: 'https://goatsoft.io',
   description: 'Themed components, shared state, server sync, and full device support. Skip the Roblox UI boilerplate so you can ship faster.',
 }

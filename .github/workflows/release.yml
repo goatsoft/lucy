@@ -5,7 +5,7 @@ name: Release
 # - nothing left to version: publish any npm package version under libs/ that isn't on npm
 #   yet (scripts/publish.ts), then tag it and create its GitHub Release.
 # Publishing uses npm trusted publishing (OIDC from the `npm` environment): no token, and every
-# version carries provenance. The Luau package ships on Wally, not here.
+# version carries provenance. The Luau package ships on pesde and Forest, not here.
 on:
   push:
     branches: [main]

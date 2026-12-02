@@ -3,7 +3,7 @@
 
 Short notifications that slide in above every scene and dialog, then go away on
 their own. Every App gets one when the Toaster component is in the package
-(always with Wally; when copying components in, add `toaster`), so you never
+(always with pesde or Forest; when copying components in, add `toaster`), so you never
 create it yourself: call `app.toast`.
 
 ```luau

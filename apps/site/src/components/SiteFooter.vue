@@ -17,7 +17,8 @@ const columns = [
     links: [
       { label: 'About', to: '/about' },
       { label: 'GitHub', href: SITE.repo },
-      { label: 'Wally package', href: SITE.wally },
+      { label: 'pesde package', href: SITE.pesde },
+      { label: 'Forest package', href: SITE.forest },
     ],
   },
 ]

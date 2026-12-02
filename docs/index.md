@@ -28,11 +28,17 @@ lune run ~/Projects/Lucy/scripts/add -- button dialog --from ~/Projects/Lucy --o
 - Files you have edited are kept unless you pass `--overwrite`.
 - `--list` shows every component, `--all` installs them all, `--specs` copies the tests too.
 
-### Wally
+### pesde
 
-```toml [wally.toml]
-[dependencies]
-Lucy = "goatsoft/lucy@0.3.0"
+```sh
+pesde add goatsoft/lucy
+pesde install
+```
+
+### Forest
+
+```sh
+forest install goatsoft/lucy
 ```
 
 ## Create the App

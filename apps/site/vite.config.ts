@@ -20,12 +20,12 @@ const root = searchForWorkspaceRoot(here)
 const docs = join(root, 'docs')
 const REPO = 'https://github.com/goatsoft/lucy'
 
-/** Decision records stay in the repo for contributors; links to them go to GitHub. */
-const internal = join(docs, 'adr')
+/** Decision records and plans stay in the repo for contributors; links to them go to GitHub. */
+const internal = [join(docs, 'adr'), join(docs, 'plans')]
 
 /** `docs/components.md` → `/docs/components`; a folder's `index.md` or `README.md` is the folder. */
 function route(file: string): string | undefined {
-  if (!file.startsWith(`${docs}/`) || !file.endsWith('.md') || file.startsWith(`${internal}/`)) return undefined
+  if (!file.startsWith(`${docs}/`) || !file.endsWith('.md') || internal.some(dir => file.startsWith(`${dir}/`))) return undefined
   const path = relative(docs, file).replace(/\.md$/, '').replace(/(^|\/)(index|README)$/, '')
   return `/docs${path ? `/${path}` : ''}`
 }
@@ -74,7 +74,7 @@ export default defineConfig({
     // Pages from src/pages, and every Markdown file under the repo's docs/ as /docs/….
     VueRouter({
       root: here,
-      routesFolder: [{ src: `${here}src/pages` }, { src: docs, path: 'docs/', exclude: ['**/adr/**'] }],
+      routesFolder: [{ src: `${here}src/pages` }, { src: docs, path: 'docs/', exclude: ['**/adr/**', '**/plans/**'] }],
       extensions: ['.vue', '.md'],
       dts: process.env['VITEST'] ? false : `${here}src/typed-router.d.ts`,
       extendRoute(node) {

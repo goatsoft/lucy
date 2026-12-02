@@ -1,7 +1,35 @@
 # Changelog
 
-What changed in each version of Lucy on Wally (`goatsoft/lucy`). The npm
-packages keep their own: `libs/icons/CHANGELOG.md` and `libs/mcp/CHANGELOG.md`.
+What changed in each version of Lucy (`goatsoft/lucy`, published on pesde and
+Forest). The npm packages keep their own: `libs/icons/CHANGELOG.md` and
+`libs/mcp/CHANGELOG.md`.
+
+## 0.4.0
+
+New:
+
+- **pesde and Forest distribution**: Lucy now publishes to `pesde.dev` and
+  `forest.dev` (`goatsoft/lucy`) instead of Wally.
+- **Docked sheets**: `Sheet` can dock to screen edges side by side, with
+  `dockPin`, `dockSlide`, reactive docked widths, `scroll = false` for fixed
+  bodies, edge scroll handling, and gamepad/keyboard focus on the newest docked
+  sheet.
+- **Dialogue and List**: `Lucy.DialogueTree` engine, `Lucy.Dialogue` panel with
+  portraits and controller focus, and `Lucy.List` with interactive and disabled
+  rows.
+- **Tag binder**: `Lucy.Binder` binds behaviour to `CollectionService` tags with
+  per-instance `Maid` cleanup and optional `ancestor` scoping, plus a filter on
+  `Prompt.restyle`.
+- **Progress stars**: `Progress` adds `shape = "stars"` and the `starFill`
+  helper for smooth partial star fills.
+- **Slider thumb grab**: press A or Enter on gamepad and keyboard to grab a
+  `Slider` thumb, and B to release it.
+
+Fixes:
+
+- `Focus.claimSelection` leaves a custom selection image set by the game alone.
+- Docked sheets respect `scrim = false`, and an empty sheet footer takes no
+  space.
 
 ## 0.3.0
 

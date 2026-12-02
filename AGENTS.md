@@ -53,8 +53,10 @@ Rules:
   are WebP (`scripts/doc-previews.ts`, docs/development.md "Example pictures"). The only
   PNGs are those a platform requires: the site's favicons, app icons and `og.png`, icon
   sheets uploaded to Roblox, and the Studio plugin icon.
-- Only the Luau package ships. The website (`apps/site`, `libs/`) is never part of it;
-  a new top-level path must be added to `wally.toml`'s `exclude` (CI checks).
+- Only the Luau package ships. The website (`apps/site`, `libs/`), ADRs (`docs/adr/`) and
+  plans (`plans/`) are never part of it; `pesde.toml` uses an allow-list (`includes`) and
+  `.forestignore` excludes everything outside `src/` (plus `**/*.spec.luau` and `src/Testing/`).
+  CI runs `node scripts/check-package.ts`.
 - The site's docs engine is `@goatsoft/gruff` from npm, with its docs components from `@goatsoft/gruff/vue`. Its source lives in the Aurora repo (`packages/gruff`): change it there, never by copying it in here.
 - Tests run in the Lucy dev place Studio window only, never a game's:
   `require(game.ReplicatedStorage.LucyTests.Runner).run()`. JB serves Rojo himself (port 38574).

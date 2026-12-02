@@ -1,0 +1,15 @@
+# Belt-and-suspenders ignore for pesde alongside pesde.toml includes.
+**/*.spec.luau
+src/Testing/
+docs/adr/
+docs/plans/
+adr/
+plans/
+apps/
+assets/
+examples/
+libs/
+plugins/
+scripts/
+tests/
+types/

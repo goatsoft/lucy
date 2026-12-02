@@ -1,8 +1,12 @@
-# Wally
+# Package managers (pesde and Forest)
 /Packages
 /DevPackages
 /ServerPackages
-wally.lock
+/roblox_packages
+/roblox_server_packages
+/luau_packages
+pesde.lock
+forest-lock.json
 
 # Rojo build output
 *.rbxl
@@ -19,7 +23,7 @@ sourcemap.json
 .DS_Store
 
 # Site workspace (pnpm). JS packages live in libs/, not packages/: on macOS that
-# would be the same folder as Wally's Packages/.
+# would be the same folder as Roblox's Packages/.
 node_modules/
 # Copied from the root LICENSE when a package is packed (scripts/prepack.ts).
 libs/*/LICENSE

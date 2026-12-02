@@ -41,7 +41,11 @@ end
 
 function Runner.run(options: { pattern: string?, quiet: boolean?, fresh: boolean? }?)
 	local opts = options or {}
-	local TestEZ = require(ReplicatedStorage:WaitForChild("DevPackages"):WaitForChild("TestEZ"))
+	local devPackages = ReplicatedStorage:WaitForChild("DevPackages")
+	local testEZModule = devPackages:FindFirstChild("TestEZ")
+		or devPackages:FindFirstChild("testez")
+		or devPackages:WaitForChild("TestEZ")
+	local TestEZ = require(testEZModule)
 	local holder: Folder? = nil
 	local roots: { Instance }
 	if opts.fresh == false then

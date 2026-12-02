@@ -8,13 +8,16 @@ order: 1
 
 ## Toolchain
 
-Pinned in `rokit.toml`. Install once with `rokit install`, then `wally install`
-for TestEZ (into `DevPackages/`, gitignored).
+Pinned in `rokit.toml`. Install once with `rokit install`, then `forest install`
+for TestEZ (into `DevPackages/`, gitignored). Install `pesde` via its own
+installer (`pesde self-install`) and `forest` from [forest.dev](https://forest.dev)
+when publishing.
 
 | Tool | Use |
 |---|---|
 | rojo | sync source into Studio, build places |
-| wally | TestEZ dev dependency, publishing `goatsoft/lucy` |
+| forest | TestEZ dev dependency (`DevPackages/`), publishing `goatsoft/lucy` |
+| pesde | publishing `goatsoft/lucy` on pesde.dev |
 | lune | `scripts/add.luau` CLI, `scripts/gen-palette.luau` |
 | selene / stylua | lint and format |
 | run-in-roblox | headless test runs in CI |
@@ -301,38 +304,38 @@ passes.
 ## Releases
 
 Only the maintainer releases. Merging a pull request never publishes anything,
-and contributors never publish to Wally or npm.
+and contributors never publish to pesde, Forest or npm.
 
-### Lucy, on Wally
+### Lucy, on pesde and Forest
 
-The Luau package is `goatsoft/lucy`. Its version is `version` in `wally.toml`,
-and `CHANGELOG.md` at the top of the repo says what each version changed.
+The Luau package is `goatsoft/lucy`. Its version is kept in sync across
+`pesde.toml`, `forest.json` and `plugins/lucy/.claude-plugin/plugin.json`, and
+`CHANGELOG.md` at the top of the repo says what each version changed.
 
-1. Bump `version` in `wally.toml`. Update the version in the README's install
-   line and in `plugins/lucy/.claude-plugin/plugin.json` to match.
+1. Bump `version` in `pesde.toml`, `forest.json` and
+   `plugins/lucy/.claude-plugin/plugin.json` to match.
 2. Add the version to `CHANGELOG.md`: what is new, what was fixed, and what a
    game has to change (anything breaking goes first).
-3. Run every check on that commit: the [static checks](#static-checks), the
-   whole test suite in Studio with 0 failed (CI cannot run it), the em-dash
-   check and `pnpm site:build`.
-4. Check what will ship: `wally package --list` shows only `src/` (no specs, no
-   `src/Testing`), `wally.toml`, `default.project.json`, `README.md` and
-   `LICENSE`.
-5. Commit (`chore(release): 0.1.0`), push, and wait for Release and Pages to go
+3. Run every check on that commit: the [static checks](#static-checks),
+   `node scripts/check-package.ts`, the whole test suite in Studio with 0 failed
+   (CI cannot run it), the em-dash check, `node scripts/skills.ts --check` and
+   `pnpm site:build`.
+4. Commit (`chore(release): 0.4.0`), push, and wait for Release and Pages to go
    green: `gh run list --limit 3`.
-6. Tag it and push the tag: `git tag v0.1.0 && git push origin v0.1.0`.
-7. Publish: `wally login` (once per machine, with a GitHub account in the
-   goatsoft organisation), then `wally publish`. A version can never be
-   published twice or taken back, so this comes last.
-8. Check it: the version shows on
-   [wally.run](https://wally.run/package/goatsoft/lucy). In an empty folder,
-   a `wally.toml` with `Lucy = "goatsoft/lucy@0.1.0"` installs with
-   `wally install`, and the README's usage example runs in Studio.
+5. Tag it and push the tag: `git tag v0.4.0 && git push origin v0.4.0`.
+6. Publish to pesde: `pesde auth login` (once per machine), then `pesde publish`.
+   Published versions are immutable, so confirm the file list before accepting.
+7. Publish to Forest: `forest login` (once per machine), then `forest publish`.
+   `.forestignore` keeps specs, `src/Testing`, ADRs, plans and repo tooling out
+   of the archive.
+8. Check both: install `goatsoft/lucy` in a clean test folder with `pesde add
+   goatsoft/lucy` and `forest install goatsoft/lucy`, and confirm the README's
+   usage example runs in Studio.
 9. Make the GitHub Release from the tag with that version's `CHANGELOG.md`
-   entry: `gh release create v0.1.0 --title "Lucy 0.1.0" --notes-file <notes>`.
+   entry: `gh release create v0.4.0 --title "Lucy 0.4.0" --notes-file <notes>`.
 
-Before 1.0, a minor version (0.2.0) may break things and a patch (0.1.1) never
-does. Games pin `goatsoft/lucy@0.1.0`, which takes patches only.
+Before 1.0, a minor version (0.4.0) may break things and a patch (0.4.1) never
+does.
 
 ### lucy-icons and lucy-mcp, on npm
 

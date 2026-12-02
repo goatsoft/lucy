@@ -1,0 +1,18 @@
+{
+  "name": "lucy",
+  "author": "goatsoft",
+  "version": "0.4.0",
+  "description": "Lucy: a UI and app framework for Roblox, built on Universal Styling",
+  "license": "MIT",
+  "repository": "https://github.com/goatsoft/lucy",
+  "platform": "roblox",
+  "root": "src/init.luau",
+  "dependencies": {},
+  "mounts": {
+    "DevPackages": {
+      "dependencies": {
+        "roblox/testez": "^0.4.1"
+      }
+    }
+  }
+}

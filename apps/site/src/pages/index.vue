@@ -70,7 +70,7 @@ const more = [
   { icon: Bot, title: 'Ready for agents', text: 'Agent skills and an MCP server to inspect UI trees or take screenshots.', to: '/docs/guide/agents' },
 ] as const
 
-const install = 'Lucy = "goatsoft/lucy@0.3.0"'
+const install = 'pesde add goatsoft/lucy  ·  forest install goatsoft/lucy'
 </script>
 
 <template>
@@ -122,7 +122,7 @@ const install = 'Lucy = "goatsoft/lucy@0.3.0"'
         </Button>
       </div>
       <p class="mx-auto mt-8 max-w-full overflow-x-auto font-mono text-xs text-muted-foreground">
-        <span class="text-primary">wally.toml</span> {{ install }}
+        {{ install }}
       </p>
     </section>
 

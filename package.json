@@ -16,6 +16,7 @@
     "mcp:typecheck": "pnpm --filter @goatsoft/lucy-mcp typecheck",
     "mcp:test": "pnpm --filter @goatsoft/lucy-mcp test",
     "types": "sh scripts/types.sh",
+    "package:check": "node scripts/check-package.ts",
     "skills": "node scripts/skills.ts",
     "skills:check": "node scripts/skills.ts --check",
     "changeset": "changeset",

@@ -1,6 +1,6 @@
 ---
 name: lucy
-description: Build Roblox game UI with Lucy, the UI and app framework (Luau). Use when a game requires or installs Lucy (`require(...Lucy)`, `goatsoft/lucy` in wally.toml, a `Lucy` folder of components), or when asked to build menus, HUDs, shops, settings, dialogs, hotkeys or any screen in a Lucy game. Covers the App, scenes, app state, components, styling, input and focus, and hotkeys.
+description: Build Roblox game UI with Lucy, the UI and app framework (Luau). Use when a game requires or installs Lucy (`require(...Lucy)`, `goatsoft/lucy` in pesde.toml or forest.json, a `Lucy` folder of components), or when asked to build menus, HUDs, shops, settings, dialogs, hotkeys or any screen in a Lucy game. Covers the App, scenes, app state, components, styling, input and focus, and hotkeys.
 ---
 
 # Building UI with Lucy
@@ -15,7 +15,8 @@ they are exact; this page only says where things are and what agents get wrong.
 
 ## Find Lucy in the game
 
-- **Wally:** `ReplicatedStorage.Packages.Lucy` (see `wally.toml`).
+- **pesde:** `ReplicatedStorage.roblox_packages.lucy` (see `pesde.toml`).
+- **Forest:** `ReplicatedStorage.Packages.Lucy` (see `forest.json`).
 - **Copied in:** a `Lucy` folder of source the game owns, often
   `ReplicatedStorage.Shared.Lucy`. Only the components that were added are
   there; add more with the copy-in command in

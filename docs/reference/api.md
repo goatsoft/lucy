@@ -101,13 +101,20 @@ the [composables reference](composables/index.md).
 ## Components
 
 `Lucy.Accordion`, `Alert`, `Arrow`, `Attribution`, `Avatar`, `Badge`, `Button`, `Checkbox`,
-`Collapsible`, `DataGrid`, `Dialog`, `Dialogue`, `Effect`, `Gradient`, `Grid`, `Icon`, `Image`, `InlineConfirm`,
+`Collapsible`, `DataGrid`, `Dialog`, `Dialogue`, `Effect`, `Gradient`, `Grid`, `Icon`, `IconStack`, `Image`, `InlineConfirm`,
 `Input`, `Item`, `Kbd`, `Leaderboard`, `List`, `Marquee`, `Menu`, `NumberField`, `Panel`, `Pressable`, `Progress`, `Prompt`,
 `RadioGroup`, `ScrollArea`, `Select`, `Separator`, `Sheet`, `Skeleton`,
 `Slider`, `Slot`, `SortButton`, `Spinner`, `Stack`, `Switch`, `Table`, `Tabs`, `Text`, `Toaster`,
 `Toggle`, `ToggleGroup`, `Tooltip`, `Tour` and `Waveform`. Each has a page under [Components](../components/index.md).
 `Lucy.PanelCorner` is the top right corner of a dialog or sheet (the close button and the
 [`corner` slot](../components/dialog.md#the-corner)), for panels built by hand.
+
+## Exported types
+
+For `--!strict` scripts, Lucy exports: `Lucy.Ref<T>`, `Computed<T>`, `MaybeRef<T>`,
+`Scope`, `App`, `Server`, `ServerLink`, `Profile`, `Check`, `Binder`, `DialogueTree`,
+`DialogueRunner`, `DialogueSnapshot`, `AppState`, `Theme`, `Scene`, `Handle`, `Props`,
+`Rule`, `Spec` and `Story`.
 
 ## Tools
 

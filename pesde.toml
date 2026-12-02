@@ -1,0 +1,26 @@
+name = "goatsoft/lucy"
+version = "0.4.0"
+description = "Lucy: a UI and app framework for Roblox, built on Universal Styling"
+authors = ["GOATsoft <hello@goatsoft.io>"]
+repository = "https://github.com/goatsoft/lucy"
+license = "MIT"
+
+includes = [
+	"pesde.toml",
+	"README.md",
+	"LICENSE",
+	"docs/**/*.md",
+	"!docs/adr/**",
+	"!docs/plans/**",
+	"src/**/*.luau",
+	"!src/**/*.spec.luau",
+	"!src/Testing/**",
+]
+
+[target]
+environment = "roblox"
+lib = "src/init.luau"
+build_files = ["src"]
+
+[indices]
+default = "https://github.com/pesde-pkg/index"

@@ -21,13 +21,13 @@ const SITE = 'https://lucy.goatsoft.io'
 const HEADER = (doc: string) =>
   `<!-- Made by scripts/skills.ts from docs/${doc}. Edit the doc, not this file. -->\n`
 
-/** Every docs page, relative to docs/, with "/" separators. ADRs are repo only. */
+/** Every docs page, relative to docs/, with "/" separators. ADRs and plans are repo only. */
 function allDocs(dir = DOCS, base = ''): string[] {
   const out: string[] = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = base ? `${base}/${entry.name}` : entry.name
     if (entry.isDirectory()) {
-      if (path !== 'adr') out.push(...allDocs(join(dir, entry.name), path))
+      if (path !== 'adr' && path !== 'plans') out.push(...allDocs(join(dir, entry.name), path))
     } else if (entry.name.endsWith('.md')) {
       out.push(path)
     }

@@ -229,7 +229,7 @@ game decides what to switch off while one is. See
 
 ```
 src/
-  init.luau            package entry (Wally)
+  init.luau            package entry (pesde and Forest)
   Core/                framework; always installed
   Composables/         Lucy.use*: one file per composable + its spec; init.luau is the index
   Components/          one file per component + its spec
@@ -246,6 +246,7 @@ libs/icons/            lucy-icons, the icon build (published to npm)
 libs/mcp/              lucy-mcp, the MCP server agents use to check UI in Studio
 ```
 
-Only the Luau package ships: the Wally package is checked in CI to contain
-nothing but `src/` (without specs and test helpers), `default.project.json`,
-`wally.toml`, `README.md` and `LICENSE`.
+Only the Luau package ships: `pesde.toml` (`includes`) and `.forestignore` are
+checked in CI so neither package ships specs, `src/Testing`, ADRs, plans or repo
+tooling, only `src/` (runtime modules), the manifest, `README.md`, `LICENSE`
+(and public `docs/` markdown in the pesde tarball, never synced into Roblox).
