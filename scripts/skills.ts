@@ -28,7 +28,7 @@ function allDocs(dir = DOCS, base = ''): string[] {
     const path = base ? `${base}/${entry.name}` : entry.name
     if (entry.isDirectory()) {
       if (path !== 'adr' && path !== 'plans') out.push(...allDocs(join(dir, entry.name), path))
-    } else if (entry.name.endsWith('.md')) {
+    } else if (entry.name.endsWith('.md') && path !== 'intro.md') {
       out.push(path)
     }
   }

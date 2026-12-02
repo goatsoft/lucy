@@ -4,6 +4,13 @@ What changed in each version of Lucy (`goatsoft/lucy`, published on pesde and
 Forest). The npm packages keep their own: `libs/icons/CHANGELOG.md` and
 `libs/mcp/CHANGELOG.md`.
 
+## 0.4.1
+
+Fixes:
+
+- Added `docs/intro.md` so the Docs tab on `pesde.dev` loads instead of 404ing.
+- Resized the README Lucy logo to 200px so it renders cleanly on Forest and pesde.
+
 ## 0.4.0
 
 New:
