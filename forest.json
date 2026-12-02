@@ -6,6 +6,7 @@
   "license": "MIT",
   "repository": "https://github.com/goatsoft/lucy",
   "platform": "roblox",
+  "visibility": "public",
   "root": "src/init.luau",
   "dependencies": {},
   "mounts": {
