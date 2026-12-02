@@ -21,7 +21,7 @@
   <a href="https://github.com/goatsoft/lucy/actions/workflows/ci.yml"><img src="https://github.com/goatsoft/lucy/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://lucy.goatsoft.io"><img src="https://img.shields.io/badge/docs-lucy.goatsoft.io-8757e2" alt="Docs"></a>
   <a href="https://pesde.dev/packages/goatsoft/lucy"><img src="https://img.shields.io/badge/pesde-goatsoft%2Flucy-c050ea" alt="pesde"></a>
-  <a href="https://forest.dev"><img src="https://img.shields.io/badge/forest-goatsoft%2Flucy-22c55e" alt="Forest"></a>
+  <a href="https://forest.dev/p/roblox/goatsoft/lucy"><img src="https://img.shields.io/badge/forest-goatsoft%2Flucy-22c55e" alt="Forest"></a>
   <a href="https://github.com/goatsoft/lucy/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-5bd0f8" alt="MIT Licence"></a>
 </p>
 
