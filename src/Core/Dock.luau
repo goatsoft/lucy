@@ -68,7 +68,7 @@ type Member = {
 	holder: Frame,
 	progress: NumberValue,
 	shown: Reactive.Ref<number>, -- how far in it is, 0 to 1 (follows progress)
-	closing: Reactive.Ref<boolean>,
+	showing: Reactive.Ref<boolean>, -- true from open until the slide out finishes
 	order: number,
 	tween: Tween?,
 }
@@ -272,7 +272,7 @@ local function make(app: any, name: string): DockState
 					return false
 				end
 				for _, member in dock.members do
-					if member.open() or member.closing() then
+					if member.showing() then
 						return true
 					end
 				end
@@ -299,7 +299,7 @@ local function make(app: any, name: string): DockState
 					return false
 				end
 				for _, member in dock.members do
-					if (member.open() or member.closing()) and member.scrim then
+					if member.showing() and member.scrim then
 						return true
 					end
 				end
@@ -527,7 +527,7 @@ function Dock.join(app: any, name: string, options: { [string]: any }): Joined
 		holder = holder,
 		progress = progress,
 		shown = shown,
-		closing = Reactive.ref(false),
+		showing = Reactive.ref(false),
 		order = 0,
 		tween = nil,
 	}
@@ -559,16 +559,15 @@ function Dock.join(app: any, name: string, options: { [string]: any }): Joined
 			dock.nextOrder += 1
 			member.order = dock.nextOrder
 			holder.LayoutOrder = layoutOrder(member)
-			member.closing(false)
+			member.showing(true)
 			holder.Visible = true
 			dock.version(dock.version() + 1)
 			slide(member, 1, animate)
 			focusOn(app, member)
 		elseif not isNowOpen and previous then
-			member.closing(true)
 			slide(member, 0, animate, function()
 				if not isOpen(member) then
-					member.closing(false)
+					member.showing(false)
 					holder.Visible = false
 					dock.overlay.place()
 				end
@@ -617,7 +616,7 @@ function Dock.join(app: any, name: string, options: { [string]: any }): Joined
 			return 0
 		end,
 		visible = function(): boolean
-			return member.open() or member.closing()
+			return member.showing()
 		end,
 		width = function(): number
 			local s = shown()

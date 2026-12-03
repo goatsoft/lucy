@@ -304,6 +304,41 @@ return function()
 		end, 1)).to.equal(true)
 	end)
 
+	it("keeps the backdrop shown without flashing while the last sheet slides out", function()
+		local sheet = Sheet.new({ app = app, dock = "flash", width = 300, children = { button("A") } })
+		sheet:open()
+		expect(Harness.waitFor(function()
+			return settled(sheet)
+		end, 1)).to.equal(true)
+		local scrim = sheet.overlay
+		local root = scrim.Parent :: Frame
+		local fade = scrim:FindFirstChild("Fade") :: UIGradient
+		expect(Harness.waitFor(function()
+			return fade.Transparency.Keypoints[1].Value < 0.5
+		end, 1)).to.equal(true)
+		local hidden = false
+		local conn = root:GetPropertyChangedSignal("Visible"):Connect(function()
+			if not root.Visible then
+				hidden = true
+			end
+		end)
+		local restarted = false
+		local fadeConn = fade:GetPropertyChangedSignal("Transparency"):Connect(function()
+			if fade.Transparency.Keypoints[1].Value >= 0.99 then
+				restarted = true
+			end
+		end)
+		sheet:close()
+		-- Immediately after close, while sliding out, the backdrop must not have hidden or restarted its fade
+		expect(hidden).to.equal(false)
+		expect(restarted).to.equal(false)
+		conn:Disconnect()
+		fadeConn:Disconnect()
+		expect(Harness.waitFor(function()
+			return not root.Visible
+		end, 1)).to.equal(true)
+	end)
+
 	describe("fit", function()
 		local function item(width: number, minWidth: number, pin: boolean, order: number)
 			return { width = width, minWidth = minWidth, pin = pin, order = order }
