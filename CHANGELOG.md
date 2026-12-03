@@ -4,6 +4,12 @@ What changed in each version of Lucy (`goatsoft/lucy`, published on pesde and
 Forest). The npm packages keep their own: `libs/icons/CHANGELOG.md` and
 `libs/mcp/CHANGELOG.md`.
 
+## 0.4.3
+
+Fixes:
+
+- Keep a docked sheet's backdrop shown without flashing while the last sheet slides out.
+
 ## 0.4.2
 
 Fixes:
