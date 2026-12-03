@@ -271,10 +271,12 @@ return function()
 
 	it("has a solid white thumb", function()
 		local slider = Slider.new({ app = app, Parent = gui, value = 40 })
-		Harness.flush()
-		expect(Harness.colorEq(Harness.styled(slider.thumb, "BackgroundColor3"), app.theme:resolve("White"))).to.equal(
-			true
-		)
+		expect(Harness.waitFor(function()
+			return Harness.colorEq(
+				Harness.styled(slider.thumb, "BackgroundColor3"),
+				app.theme:resolve("White")
+			)
+		end, 1)).to.equal(true)
 		expect(Harness.styled(slider.thumb, "BackgroundTransparency")).to.be.near(0, 0.001)
 	end)
 
