@@ -8,7 +8,9 @@ Forest). The npm packages keep their own: `libs/icons/CHANGELOG.md` and
 
 Features:
 
-- Added an opt-in scrolling layout (`scroll = true`) to `Lucy.Menu`'s `arc` variant with horizontal and vertical orientations, configurable `maxVisible`, `tileSize`, `shape = "sharp"`, custom tile `content` / `renderItem`, optional `value` centring, spring motion tuning (`scrollSpeed`, `scrollDamping`, `fadeMargin`), and full mouse wheel, touch swipe, keyboard and controller (`LB`/`RB`, D-pad/stick, `A`/`B`) support.
+- **Scrolling arc menus:** `Lucy.Menu`'s `arc` variant can now scroll through a long list in a single arc instead of wrapping into columns (`scroll = true`), either horizontally above a bottom anchor or vertically above a trigger.
+- **Custom tiles:** Ring and arc menus now support custom tile sizes (`tileSize`), crisp square corners (`shape = "sharp"`), and custom content inside each tile (`content` or `renderItem`), so a game can draw things like 3D weapon previews with text overlaid while keeping the whole tile clickable.
+- **Controller and touch scrolling:** Scrolling arcs work out of the box with mouse wheel, touch swipes, arrow keys, D-pad, and controller LB/RB, with smooth spring motion (`scrollSpeed`, `scrollDamping`, `fadeMargin`) and automatic centring on the current item (`value`).
 
 ## 0.4.3
 
