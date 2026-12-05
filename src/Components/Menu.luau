@@ -74,9 +74,11 @@
 	Menu.pick and Menu.itemBounds are the geometry it uses.
 ]]
 
+local ContextActionService = game:GetService("ContextActionService")
 local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 
+local Animate = require(script.Parent.Parent.Core.Animate)
 local Component = require(script.Parent.Parent.Core.Component)
 local Composables = require(script.Parent.Parent.Composables)
 local Deferred = require(script.Parent.Parent.Core.Deferred)
@@ -84,6 +86,7 @@ local Element = require(script.Parent.Parent.Core.Element)
 local Icon = require(script.Parent.Icon)
 local Kbd = require(script.Parent.Kbd)
 local Overlay = require(script.Parent.Parent.Core.Overlay)
+local Parts = require(script.Parent.Parent.Core.Parts)
 local Reactive = require(script.Parent.Parent.Core.Reactive)
 local Responsive = require(script.Parent.Parent.Core.Responsive)
 local ScrollArea = require(script.Parent.ScrollArea)
@@ -91,9 +94,10 @@ local ScrollArea = require(script.Parent.ScrollArea)
 local Menu = {}
 
 Menu.variants = { "list", "radial", "arc" }
-Menu.shapes = { "round", "squircle", "square" }
+Menu.shapes = { "round", "squircle", "square", "sharp" }
 Menu.sizes = { "md", "lg" }
 Menu.towards = { "auto", "left", "right" }
+Menu.orientations = { "horizontal", "vertical" }
 
 -- A round button's size at each size (sliceSize is md's) and the room under it for its label
 -- (lg's text is larger, so it has captionGrow more).
@@ -109,6 +113,13 @@ Menu.itemRingPad = 6
 -- A fan's curve: the radius of the circle its buttons follow, and the room between them.
 Menu.fanRadius = 900
 Menu.fanGap = 10
+-- A scrolling arc: visible item limit, gap between tiles, touch swipe step, and motion defaults.
+Menu.scrollMaxVisible = 5
+Menu.scrollArcGap = 10
+Menu.scrollSwipeStep = 36
+Menu.scrollSpeed = 7
+Menu.scrollDamping = 1
+Menu.scrollFadeMargin = 0.95
 -- Between a wrapped fan's curves, past the last one's labels: a focused item's ring clears the
 -- next curve's buttons by about one ring's width (Menu.itemRingPad and its stroke), tilt included.
 Menu.fanCurveGap = 34
@@ -168,6 +179,79 @@ function Menu.fan(
 		tilts[i] = math.deg(theta) * bend * -up
 	end
 	return points, tilts
+end
+
+-- A centered horizontal or vertical arc of `visibleCount` slots, `step` apart along a circle
+-- of `radius`. Horizontal: `up` is -1 above its anchor (centre highest, outer tiles gently
+-- lower) and 1 below. Vertical: `bend` is 1 curving right and -1 curving left.
+function Menu.scrollArc(
+	visibleCount: number,
+	step: number,
+	radius: number,
+	up: number,
+	orientation: string?,
+	bend: number?
+): ({ Vector2 }, { number })
+	local points, tilts = {}, {}
+	local mid = (visibleCount + 1) / 2
+	local isVertical = orientation == "vertical"
+	local curve = bend or 1
+	for slot = 1, visibleCount do
+		local offset = slot - mid
+		local theta = (offset * step) / radius
+		if isVertical then
+			local x = curve * radius * (1 - math.cos(theta))
+			local y = radius * math.sin(theta)
+			points[slot] = Vector2.new(x, y)
+			tilts[slot] = math.deg(theta) * curve
+		else
+			local x = radius * math.sin(theta)
+			local y = -up * radius * (1 - math.cos(theta))
+			points[slot] = Vector2.new(x, y)
+			tilts[slot] = math.deg(theta) * -up
+		end
+	end
+	return points, tilts
+end
+
+-- Position and tilt for any fractional slot on a scrolling arc (including off-screen slots
+-- so entering and leaving tiles glide along the same curve instead of jumping from the centre).
+local function scrollArcSlot(
+	slot: number,
+	visible: number,
+	step: number,
+	radius: number,
+	up: number,
+	isVertical: boolean,
+	bend: number,
+	start: number
+): (Vector2, number)
+	if isVertical then
+		local theta = (start + (slot - 1) * step) / radius
+		local x = bend * radius * (1 - math.cos(theta))
+		local y = up * radius * math.sin(theta)
+		return Vector2.new(x, y), math.deg(theta) * bend * -up
+	end
+	local mid = (visible + 1) / 2
+	local offset = slot - mid
+	local theta = (offset * step) / radius
+	local x = radius * math.sin(theta)
+	local y = -up * radius * (1 - math.cos(theta))
+	return Vector2.new(x, y), math.deg(theta) * -up
+end
+
+-- The first visible index in a window of `limit` items out of `count`, shifted only as needed
+-- to keep `active` visible.
+function Menu.scrollWindow(active: number, windowStart: number, count: number, limit: number): number
+	local visible = math.min(count, math.max(1, limit))
+	local maxStart = math.max(1, count - visible + 1)
+	local start = math.clamp(windowStart, 1, maxStart)
+	if active < start then
+		start = active
+	elseif active > start + visible - 1 then
+		start = active - visible + 1
+	end
+	return math.clamp(start, 1, maxStart)
 end
 
 -- How many buttons a fan puts on each curve: all of them when they fit in `room` (from the
@@ -358,7 +442,7 @@ local function check(what: string, allowed: { string }, value: any)
 end
 
 -- text, icon and disabled may be refs or getters: a menu made once follows them
-type Entry = { value: any, text: any, icon: any, hint: string?, disabled: any }
+type Entry = { value: any, text: any, icon: any, hint: string?, disabled: any, content: any }
 
 local function normalize(items: { any }?): { Entry }
 	local list: { Entry } = {}
@@ -374,6 +458,7 @@ local function normalize(items: { any }?): { Entry }
 			icon = item.icon,
 			hint = item.hint,
 			disabled = if type(item.disabled) == "function" then item.disabled else item.disabled == true,
+			content = item.content,
 		})
 	end
 	return list
@@ -498,6 +583,26 @@ Menu.rules = {
 		properties = { CornerRadius = "$RadiusMd" },
 	},
 	{
+		selector = ".ui-menu-slice.ui-menu-sharp::UICorner",
+		priority = 5,
+		properties = { CornerRadius = UDim.new(0, 0) },
+	},
+	{
+		selector = ".ui-menu-slice.ui-menu-active",
+		priority = 8,
+		properties = { BackgroundColor3 = "$Accent" },
+	},
+	{
+		selector = ".ui-menu-slice.ui-menu-fade-left",
+		priority = 15,
+		properties = { BackgroundTransparency = 0.45 },
+	},
+	{
+		selector = ".ui-menu-slice.ui-menu-fade-right",
+		priority = 15,
+		properties = { BackgroundTransparency = 0.45 },
+	},
+	{
 		selector = ".ui-menu-slice::UIStroke",
 		priority = 0,
 		properties = {
@@ -540,6 +645,11 @@ Menu.rules = {
 		selector = ".ui-menu-item-ring.ui-menu-square >> .ui-part-ring-corner",
 		priority = 5,
 		properties = { CornerRadius = "$RadiusMd" },
+	},
+	{
+		selector = ".ui-menu-item-ring.ui-menu-sharp >> .ui-part-ring-corner",
+		priority = 5,
+		properties = { CornerRadius = UDim.new(0, 0) },
 	},
 	{ selector = ".ui-menu-slice.ui-disabled", priority = 30, properties = { BackgroundTransparency = 0.5 } },
 	{
@@ -619,6 +729,76 @@ local spec: Component.Spec = {
 		local function isRing(): boolean
 			return not isList()
 		end
+		local isScroll = p.scroll == true
+		local orientation = Composables.useResponsive(app, p.orientation or "horizontal") :: () -> string
+		h.orientation = orientation
+		local maxVisibleVal =
+			Composables.useResponsive(app, p.maxVisible or Menu.scrollMaxVisible) :: () -> number
+		local tileSizeVal: (() -> Vector2)? = if p.tileSize ~= nil
+			then Composables.useResponsive(app, p.tileSize) :: () -> Vector2
+			else nil
+		local function isArcScroll(): boolean
+			return variant() == "arc" and isScroll
+		end
+		h._isArcScroll = isArcScroll
+		local function tileDim(): Vector2
+			if tileSizeVal then
+				return Reactive.toValue(tileSizeVal()) :: Vector2
+			end
+			local s = sliceSize()
+			return Vector2.new(s, s)
+		end
+		local function visibleLimit(): number
+			return math.min(count, math.max(1, math.floor(Reactive.toValue(maxVisibleVal()) :: number)))
+		end
+		local function firstUsable(): number
+			for index, item in entries do
+				if not offOf(item) then
+					return index
+				end
+			end
+			return 1
+		end
+		local function indexOfValue(): number
+			if p.value ~= nil then
+				local target = Reactive.toValue(p.value)
+				for index, item in entries do
+					if item.value == target and not offOf(item) then
+						return index
+					end
+				end
+			end
+			return firstUsable()
+		end
+		local function centeredWindow(target: number): number
+			local visible = visibleLimit()
+			local maxStart = math.max(1, count - visible + 1)
+			return math.clamp(target - math.floor((visible - 1) / 2), 1, maxStart)
+		end
+		local initial = indexOfValue()
+		local activeIndex = Reactive.ref(initial)
+		local windowStart = Reactive.ref(
+			if p.value ~= nil
+				then centeredWindow(initial)
+				else Menu.scrollWindow(initial, 1, count, visibleLimit())
+		)
+		local scrollSpeed = p.scrollSpeed or Menu.scrollSpeed
+		local scrollDamping = p.scrollDamping or Menu.scrollDamping
+		local fadeMargin = if p.fadeMargin ~= nil then p.fadeMargin else Menu.scrollFadeMargin
+		local scrollOffset: () -> number = if isScroll
+			then Animate.spring(windowStart, scrollSpeed, scrollDamping) :: any
+			else windowStart
+		local arcParams = Reactive.ref({
+			visible = visibleLimit(),
+			step = Menu.sliceSize + Menu.scrollArcGap,
+			radius = Menu.fanRadius,
+			up = -1,
+			isVertical = false,
+			bend = 1,
+			start = 0,
+		})
+		h.activeIndex = activeIndex
+		h.windowStart = windowStart
 		local heightMd = Composables.useMetric(app, "ControlMd")
 		local heightLg = Composables.useMetric(app, "ControlLg")
 		local function height(): number
@@ -849,6 +1029,35 @@ local spec: Component.Spec = {
 			local fanSize = Reactive.ref(Vector2.zero)
 			local slices = {}
 			local captions = {}
+			local swipeConsumed = false
+			local casHandledShoulder = false
+			local function stepActive(delta: number)
+				if count == 0 or delta == 0 then
+					return
+				end
+				local dir = if delta > 0 then 1 else -1
+				local current: number = Reactive.peek(activeIndex) :: any
+				local nextIndex = current
+				local cursor = current + dir
+				while cursor >= 1 and cursor <= count do
+					if not offOf(entries[cursor]) then
+						nextIndex = cursor
+						break
+					end
+					cursor += dir
+				end
+				activeIndex(nextIndex)
+				local prevStart: number = Reactive.peek(windowStart) :: any
+				windowStart(Menu.scrollWindow(nextIndex, prevStart, count, visibleLimit()))
+				local isShown: boolean = Reactive.peek(shown) :: any
+				if isShown == true and slices[nextIndex] and app.input then
+					app.input:focus(slices[nextIndex])
+				end
+			end
+			h._stepActive = stepActive
+			h._casHandledShoulder = function(): boolean
+				return casHandledShoulder
+			end
 			local ringFrame = Element.new("Frame", {
 				Name = "Ring",
 				BackgroundTransparency = 1,
@@ -870,43 +1079,126 @@ local spec: Component.Spec = {
 				end
 			end
 			function makeSlice(index: number, item: Entry)
+				local hasCustom = item.content ~= nil or p.renderItem ~= nil
 				local function off(): boolean
 					return offOf(item)
 				end
+				local function inWindow(): boolean
+					if not isArcScroll() then
+						return true
+					end
+					local start = windowStart()
+					return index >= start and index <= start + visibleLimit() - 1
+				end
 				local function usable(): boolean
-					return isRing() and not offOf(item)
+					return isRing() and inWindow() and not offOf(item)
+				end
+				local function onPick()
+					if swipeConsumed then
+						swipeConsumed = false
+						return
+					end
+					h:select(item.value)
+				end
+				local function slicePos(): Vector2
+					if isArcScroll() then
+						local pr = arcParams()
+						local slot = index - scrollOffset() + 1
+						local pos = scrollArcSlot(
+							slot,
+							pr.visible,
+							pr.step,
+							pr.radius,
+							pr.up,
+							pr.isVertical,
+							pr.bend,
+							pr.start
+						)
+						return pos
+					end
+					return points()[index] or Vector2.zero
+				end
+				local function sliceRot(): number
+					if variant() ~= "arc" then
+						return 0
+					end
+					if isArcScroll() then
+						local pr = arcParams()
+						local slot = index - scrollOffset() + 1
+						local _, tilt = scrollArcSlot(
+							slot,
+							pr.visible,
+							pr.step,
+							pr.radius,
+							pr.up,
+							pr.isVertical,
+							pr.bend,
+							pr.start
+						)
+						return tilt
+					end
+					return tilts()[index] or 0
+				end
+				local animScale = if isScroll
+					then Animate.spring(function(): number
+						return if isArcScroll() and activeIndex() == index then 1.07 else 1
+					end, 9, 0.85)
+					else nil
+				local function visibleInArc(): boolean
+					if not isRing() then
+						return false
+					end
+					if not isArcScroll() then
+						return true
+					end
+					local margin = math.clamp(Reactive.toValue(fadeMargin) :: number, 0, 1)
+					local slot = index - scrollOffset() + 1
+					return slot > (1 - margin) and slot < (visibleLimit() + margin)
 				end
 				local slice = Element.new("TextButton", {
 					Name = `Slice{index}`,
 					Text = "",
 					AutoButtonColor = false,
 					AnchorPoint = Vector2.new(0.5, 0.5),
+					ZIndex = function(): number
+						return if isArcScroll() and activeIndex() == index then 2 else 1
+					end,
 					Size = function(): UDim2
-						local side = sliceSize()
-						return UDim2.fromOffset(side, side)
+						local dim = tileDim()
+						return UDim2.fromOffset(dim.X, dim.Y)
 					end,
 					Position = function(): UDim2
-						local at = points()[index] or Vector2.zero
+						local at = slicePos()
 						return UDim2.new(0.5, math.floor(at.X + 0.5), 0.5, math.floor(at.Y + 0.5))
 					end,
-					Rotation = function(): number
-						return if variant() == "arc" then tilts()[index] or 0 else 0
-					end,
-					Visible = isRing,
+					Rotation = sliceRot,
+					Visible = visibleInArc,
 					-- A fan walks in item order, also across its curves (Menu.fanLinks)
 					NextSelectionUp = function(): GuiObject?
+						if isArcScroll() then
+							return slices[index]
+						end
 						local link = links()[index]
 						return link and slices[link.up]
 					end,
 					NextSelectionDown = function(): GuiObject?
+						if isArcScroll() then
+							return slices[index]
+						end
 						local link = links()[index]
 						return link and slices[link.down]
 					end,
 					NextSelectionLeft = function(): GuiObject?
+						if isArcScroll() then
+							return slices[index]
+						end
 						local link = links()[index]
 						return link and slices[link.left]
 					end,
 					NextSelectionRight = function(): GuiObject?
+						if isArcScroll() then
+							return slices[index]
+						end
 						local link = links()[index]
 						return link and slices[link.right]
 					end,
@@ -924,132 +1216,198 @@ local spec: Component.Spec = {
 						["ui-menu-square"] = function(): boolean
 							return shape() == "square"
 						end,
-					},
-					[ACTIVATED] = function()
-						h:select(item.value)
-					end,
-				})
-				local function beside(): boolean
-					return labelSide() ~= "below"
-				end
-				captions[index] = Element.new("TextLabel", {
-					Name = "Caption",
-					AnchorPoint = function(): Vector2
-						local side = labelSide()
-						return if side == "left"
-							then Vector2.new(1, 0.5)
-							elseif side == "right" then Vector2.new(0, 0.5)
-							else Vector2.new(0.5, 0)
-					end,
-					Position = function(): UDim2
-						local side = labelSide()
-						return if side == "left"
-							then UDim2.new(0, -Menu.captionGap, 0.5, 0)
-							elseif side == "right" then UDim2.new(1, Menu.captionGap, 0.5, 0)
-							else UDim2.new(0.5, 0, 1, Menu.captionDrop)
-					end,
-					-- A pill beside its button is as tall as its text (and padding), so a game's
-					-- theme can give it any text size
-					Size = function(): UDim2
-						return UDim2.fromOffset(0, if beside() then 0 elseif large() then 24 else 20)
-					end,
-					AutomaticSize = function(): Enum.AutomaticSize
-						return if beside() then Enum.AutomaticSize.XY else Enum.AutomaticSize.X
-					end,
-					Text = function(): string
-						return textOf(item)
-					end,
-					Tags = {
-						"ui-menu-caption" :: any,
-						["ui-disabled"] = off,
-						["ui-menu-caption-pill"] = beside,
-					},
-					Parent = slice,
-				})
-
-				-- The item's focus ring (Component.partRing), round the button and its label. The label's
-				-- size is measured in the button's own units: a UIScale above scales AbsoluteSize, not offsets.
-				local caption = captions[index]
-				local captionSize = Reactive.ref(Vector2.zero)
-				local function measure()
-					local scale = slice.AbsoluteSize.X / sliceSize()
-					captionSize(if scale > 0 then caption.AbsoluteSize / scale else caption.AbsoluteSize)
-				end
-				caption:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-					measure()
-					replace()
-				end)
-				measure()
-				local function itemBounds(): (Vector2, Vector2)
-					return Menu.itemBounds(labelSide(), sliceSize(), captionSize(), Menu.itemRingPad)
-				end
-				Element.hydrate(Component.partRing(app), {
-					Name = "ItemRing",
-					AnchorPoint = Vector2.zero,
-					Position = function(): UDim2
-						local at = itemBounds()
-						return UDim2.fromOffset(math.floor(at.X), math.floor(at.Y))
-					end,
-					Size = function(): UDim2
-						local _, size = itemBounds()
-						return UDim2.fromOffset(math.ceil(size.X), math.ceil(size.Y))
-					end,
-					Tags = {
-						"ui-menu-item-ring" :: any,
-						["ui-menu-lg"] = large,
-						["ui-menu-squircle"] = function(): boolean
-							return shape() == "squircle"
+						["ui-menu-sharp"] = function(): boolean
+							return shape() == "sharp"
 						end,
-						["ui-menu-square"] = function(): boolean
-							return shape() == "square"
+						["ui-menu-active"] = function(): boolean
+							return isArcScroll() and activeIndex() == index
+						end,
+						["ui-menu-fade-left"] = function(): boolean
+							return isArcScroll() and windowStart() > 1 and index == windowStart()
+						end,
+						["ui-menu-fade-right"] = function(): boolean
+							local start = windowStart()
+							local lim = visibleLimit()
+							return isArcScroll() and (start + lim - 1) < count and index == start + lim - 1
 						end,
 					},
-					Parent = slice,
+					[ACTIVATED] = onPick,
 				})
-				-- The whole item takes a press, as its focus ring shows it: the button, its label and the
-				-- gap between them. Clear, never selected itself (the button is what focus lands on).
-				Element.new("TextButton", {
-					Name = "Hit",
-					Text = "",
-					AutoButtonColor = false,
-					BackgroundTransparency = 1,
-					BorderSizePixel = 0,
-					Selectable = false,
-					Interactable = usable,
-					ZIndex = 3,
-					Position = function(): UDim2
-						local at = itemBounds()
-						return UDim2.fromOffset(math.floor(at.X), math.floor(at.Y))
-					end,
-					Size = function(): UDim2
-						local _, size = itemBounds()
-						return UDim2.fromOffset(math.ceil(size.X), math.ceil(size.Y))
-					end,
-					[ACTIVATED] = function()
-						h:select(item.value)
-					end,
-					Parent = slice,
-				})
-				if item.icon then
-					local icon = Icon.new({
-						app = app,
-						icon = item.icon,
-						size = function(): number
-							return if large() then 32 else 24
-						end,
-						name = "Icon",
+				if hasCustom then
+					local built = if p.renderItem
+						then p.renderItem(item, index, slice)
+						elseif type(item.content) == "function" then item.content(item, slice)
+						else item.content
+					if typeof(built) == "Instance" then
+						(built :: Instance).Parent = slice
+					end
+					local pad = Menu.itemRingPad
+					Element.hydrate(Component.partRing(app), {
+						Name = "ItemRing",
+						AnchorPoint = Vector2.zero,
+						Position = UDim2.fromOffset(-pad, -pad),
+						Size = UDim2.new(1, pad * 2, 1, pad * 2),
+						Tags = {
+							"ui-menu-item-ring" :: any,
+							["ui-menu-lg"] = large,
+							["ui-menu-squircle"] = function(): boolean
+								return shape() == "squircle"
+							end,
+							["ui-menu-square"] = function(): boolean
+								return shape() == "square"
+							end,
+							["ui-menu-sharp"] = function(): boolean
+								return shape() == "sharp"
+							end,
+						},
+						Parent = slice,
 					})
-					icon.Instance.AnchorPoint = Vector2.new(0.5, 0.5)
-					icon.Instance.Position = UDim2.fromScale(0.5, 0.5)
-					icon.Instance.Parent = slice
-				else
-					Element.new("TextLabel", {
-						Name = "Mark",
+					Element.new("TextButton", {
+						Name = "Hit",
+						Text = "",
+						AutoButtonColor = false,
+						BackgroundTransparency = 1,
+						BorderSizePixel = 0,
+						Selectable = false,
+						Interactable = usable,
+						ZIndex = 3,
+						Position = UDim2.fromScale(0, 0),
 						Size = UDim2.fromScale(1, 1),
-						Text = function(): string
-							return initials(textOf(item))
+						[ACTIVATED] = onPick,
+						Parent = slice,
+					})
+				else
+					local function beside(): boolean
+						return labelSide() ~= "below"
+					end
+					captions[index] = Element.new("TextLabel", {
+						Name = "Caption",
+						AnchorPoint = function(): Vector2
+							local side = labelSide()
+							return if side == "left"
+								then Vector2.new(1, 0.5)
+								elseif side == "right" then Vector2.new(0, 0.5)
+								else Vector2.new(0.5, 0)
 						end,
-						Tags = { "ui-menu-slice-mark" :: any },
+						Position = function(): UDim2
+							local side = labelSide()
+							return if side == "left"
+								then UDim2.new(0, -Menu.captionGap, 0.5, 0)
+								elseif side == "right" then UDim2.new(1, Menu.captionGap, 0.5, 0)
+								else UDim2.new(0.5, 0, 1, Menu.captionDrop)
+						end,
+						-- A pill beside its button is as tall as its text (and padding), so a game's
+						-- theme can give it any text size
+						Size = function(): UDim2
+							return UDim2.fromOffset(0, if beside() then 0 elseif large() then 24 else 20)
+						end,
+						AutomaticSize = function(): Enum.AutomaticSize
+							return if beside() then Enum.AutomaticSize.XY else Enum.AutomaticSize.X
+						end,
+						Text = function(): string
+							return textOf(item)
+						end,
+						Tags = {
+							"ui-menu-caption" :: any,
+							["ui-disabled"] = off,
+							["ui-menu-caption-pill"] = beside,
+						},
+						Parent = slice,
+					})
+
+					-- The item's focus ring (Component.partRing), round the button and its label. The label's
+					-- size is measured in the button's own units: a UIScale above scales AbsoluteSize, not offsets.
+					local caption = captions[index]
+					local captionSize = Reactive.ref(Vector2.zero)
+					local function measure()
+						local base = tileDim().X
+						local scale = if base > 0 then slice.AbsoluteSize.X / base else 0
+						captionSize(if scale > 0 then caption.AbsoluteSize / scale else caption.AbsoluteSize)
+					end
+					caption:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+						measure()
+						replace()
+					end)
+					measure()
+					local function itemBounds(): (Vector2, Vector2)
+						return Menu.itemBounds(labelSide(), sliceSize(), captionSize(), Menu.itemRingPad)
+					end
+					Element.hydrate(Component.partRing(app), {
+						Name = "ItemRing",
+						AnchorPoint = Vector2.zero,
+						Position = function(): UDim2
+							local at = itemBounds()
+							return UDim2.fromOffset(math.floor(at.X), math.floor(at.Y))
+						end,
+						Size = function(): UDim2
+							local _, size = itemBounds()
+							return UDim2.fromOffset(math.ceil(size.X), math.ceil(size.Y))
+						end,
+						Tags = {
+							"ui-menu-item-ring" :: any,
+							["ui-menu-lg"] = large,
+							["ui-menu-squircle"] = function(): boolean
+								return shape() == "squircle"
+							end,
+							["ui-menu-square"] = function(): boolean
+								return shape() == "square"
+							end,
+							["ui-menu-sharp"] = function(): boolean
+								return shape() == "sharp"
+							end,
+						},
+						Parent = slice,
+					})
+					-- The whole item takes a press, as its focus ring shows it: the button, its label and the
+					-- gap between them. Clear, never selected itself (the button is what focus lands on).
+					Element.new("TextButton", {
+						Name = "Hit",
+						Text = "",
+						AutoButtonColor = false,
+						BackgroundTransparency = 1,
+						BorderSizePixel = 0,
+						Selectable = false,
+						Interactable = usable,
+						ZIndex = 3,
+						Position = function(): UDim2
+							local at = itemBounds()
+							return UDim2.fromOffset(math.floor(at.X), math.floor(at.Y))
+						end,
+						Size = function(): UDim2
+							local _, size = itemBounds()
+							return UDim2.fromOffset(math.ceil(size.X), math.ceil(size.Y))
+						end,
+						[ACTIVATED] = onPick,
+						Parent = slice,
+					})
+					if item.icon then
+						local icon = Icon.new({
+							app = app,
+							icon = item.icon,
+							size = function(): number
+								return if large() then 32 else 24
+							end,
+							name = "Icon",
+						})
+						icon.Instance.AnchorPoint = Vector2.new(0.5, 0.5)
+						icon.Instance.Position = UDim2.fromScale(0.5, 0.5)
+						icon.Instance.Parent = slice
+					else
+						Element.new("TextLabel", {
+							Name = "Mark",
+							Size = UDim2.fromScale(1, 1),
+							Text = function(): string
+								return initials(textOf(item))
+							end,
+							Tags = { "ui-menu-slice-mark" :: any },
+							Parent = slice,
+						})
+					end
+				end
+				if animScale then
+					Element.new("UIScale", {
+						Name = "ActiveScale",
+						Scale = animScale,
 						Parent = slice,
 					})
 				end
@@ -1121,6 +1479,93 @@ local spec: Component.Spec = {
 						center = if anchor
 							then Menu.around(center, anchor.size, extent(), view, Overlay.margin)
 							else Menu.fit(center, extent(), view, Overlay.margin)
+					elseif isArcScroll() then
+						local dim = tileDim()
+						local visible = visibleLimit()
+						local isVertical = orientation() == "vertical"
+						if isVertical then
+							local up = if center.Y > view.Y / 2 then -1 else 1
+							h._arcUp = up
+							local labelsLeft = if p.toward == "left"
+								then true
+								elseif p.toward == "right" then false
+								else center.X >= view.X / 2
+							local bend = if labelsLeft then 1 else -1
+							local start = (if anchor then anchor.size.Y / 2 else 0) + 12 + dim.Y / 2
+							local room = if up < 0
+								then center.Y - Overlay.margin
+								else view.Y - Overlay.margin - center.Y
+							local maxSpan = math.max(dim.Y, room - start - dim.Y / 2)
+							local step = if visible > 1
+								then math.min(dim.Y + Menu.scrollArcGap, maxSpan / (visible - 1))
+								else dim.Y + Menu.scrollArcGap
+							local arcPoints, arcTilts = Menu.fan(visible, start, step, r, up, bend)
+							arcParams({
+								visible = visible,
+								step = step,
+								radius = r,
+								up = up,
+								isVertical = true,
+								bend = bend,
+								start = start,
+							})
+							points(arcPoints)
+							tilts(arcTilts)
+							links({})
+							labelSide(if labelsLeft then "left" else "right")
+							local pad = {
+								left = dim.X / 2,
+								right = dim.X / 2,
+								top = dim.Y / 2,
+								bottom = dim.Y / 2,
+							}
+							center += Menu.nudge(center, arcPoints, pad, view, Overlay.margin)
+							local reach = Vector2.zero
+							for _, point in arcPoints do
+								reach = reach:Max(Vector2.new(math.abs(point.X), math.abs(point.Y)))
+							end
+							fanSize(Vector2.new(reach.X + dim.X / 2, reach.Y + dim.Y / 2) * 2)
+						else
+							local up = if center.Y > view.Y / 2 then -1 else 1
+							local maxSpan = math.max(dim.X, view.X - Overlay.margin * 2 - dim.X)
+							local step = if visible > 1
+								then math.min(dim.X + Menu.scrollArcGap, maxSpan / (visible - 1))
+								else dim.X + Menu.scrollArcGap
+							local arcPoints, arcTilts = Menu.scrollArc(visible, step, r, up, "horizontal")
+							arcParams({
+								visible = visible,
+								step = step,
+								radius = r,
+								up = up,
+								isVertical = false,
+								bend = 1,
+								start = 0,
+							})
+							points(arcPoints)
+							tilts(arcTilts)
+							links({})
+							labelSide("below")
+							local maxDrop = 0
+							for _, point in arcPoints do
+								maxDrop = math.max(maxDrop, if up < 0 then point.Y else -point.Y)
+							end
+							local anchorHalfY = if anchor then anchor.size.Y / 2 else 0
+							local originY = center.Y + up * (anchorHalfY + 12 + dim.Y / 2 + maxDrop)
+							local origin = Vector2.new(center.X, originY)
+							local pad = {
+								left = dim.X / 2,
+								right = dim.X / 2,
+								top = dim.Y / 2,
+								bottom = dim.Y / 2,
+							}
+							origin += Menu.nudge(origin, arcPoints, pad, view, Overlay.margin)
+							center = origin
+							local reach = Vector2.zero
+							for _, point in arcPoints do
+								reach = reach:Max(Vector2.new(math.abs(point.X), math.abs(point.Y)))
+							end
+							fanSize(Vector2.new(reach.X + dim.X / 2, reach.Y + dim.Y / 2) * 2)
+						end
 					else
 						-- Up from an anchor in the lower half, down from one in the upper half; labels
 						-- on the side toward the middle, the curve bending away from them.
@@ -1186,6 +1631,12 @@ local spec: Component.Spec = {
 				end,
 				defaultFocus = function()
 					local set = if isList() then rows else slices
+					if isArcScroll() then
+						local current: number = Reactive.peek(activeIndex) :: any
+						if entries[current] and not offOf(entries[current]) then
+							return set[current]
+						end
+					end
 					for index, item in entries do
 						if not offOf(item) then
 							return set[index]
@@ -1195,6 +1646,7 @@ local spec: Component.Spec = {
 				end,
 			})
 			overlayRef(overlay)
+			Parts.own(h, overlay.root)
 			Component.claimSelection(app, overlay.root)
 
 			-- The stick points at a round button while a ring is open (a fan is a stack: up and down
@@ -1212,6 +1664,76 @@ local spec: Component.Spec = {
 						app.input:focus(slices[index])
 					end
 				end)
+			end)
+
+			-- Scrolling arc input: mouse wheel, touch swipes, and LB/RB capture while open.
+			Composables.useWhile(function(): boolean
+				return shown() == true and isArcScroll()
+			end, function()
+				if p.value ~= nil then
+					local idx = indexOfValue()
+					activeIndex(idx)
+					windowStart(centeredWindow(idx))
+				end
+				local sinkName = `LucyMenuShoulder_{h.id}`
+				pcall(function()
+					ContextActionService:BindActionAtPriority(
+						sinkName,
+						function(_name: string, state: Enum.UserInputState, input: InputObject)
+							if state == Enum.UserInputState.Begin then
+								casHandledShoulder = true
+								task.defer(function()
+									casHandledShoulder = false
+								end)
+								stepActive(if input.KeyCode == Enum.KeyCode.ButtonL1 then -1 else 1)
+							end
+							return Enum.ContextActionResult.Sink
+						end,
+						false,
+						Enum.ContextActionPriority.High.Value + 50,
+						Enum.KeyCode.ButtonL1,
+						Enum.KeyCode.ButtonR1
+					)
+				end)
+				local touchOrigin: Vector2? = nil
+				local beganConn = UserInputService.InputBegan:Connect(function(input: InputObject)
+					if input.UserInputType == Enum.UserInputType.Touch then
+						touchOrigin = Vector2.new(input.Position.X, input.Position.Y)
+						swipeConsumed = false
+					end
+				end)
+				local changedConn = UserInputService.InputChanged:Connect(function(input: InputObject)
+					if input.UserInputType == Enum.UserInputType.MouseWheel then
+						if input.Position.Z > 0 then
+							stepActive(-1)
+						elseif input.Position.Z < 0 then
+							stepActive(1)
+						end
+					elseif input.UserInputType == Enum.UserInputType.Touch and touchOrigin ~= nil then
+						local isVertical = orientation() == "vertical"
+						local delta = if isVertical
+							then input.Position.Y - touchOrigin.Y
+							else input.Position.X - touchOrigin.X
+						if math.abs(delta) >= Menu.scrollSwipeStep then
+							swipeConsumed = true
+							stepActive(if delta > 0 then -1 else 1)
+							touchOrigin = Vector2.new(input.Position.X, input.Position.Y)
+						end
+					end
+				end)
+				local endedConn = UserInputService.InputEnded:Connect(function(input: InputObject)
+					if input.UserInputType == Enum.UserInputType.Touch then
+						touchOrigin = nil
+					end
+				end)
+				return function()
+					pcall(function()
+						ContextActionService:UnbindAction(sinkName)
+					end)
+					beganConn:Disconnect()
+					changedConn:Disconnect()
+					endedConn:Disconnect()
+				end
 			end)
 		end
 
@@ -1258,6 +1780,7 @@ function Menu.new(props: { [string]: any }?)
 	check("shape", Menu.shapes, given.shape or "round")
 	check("size", Menu.sizes, given.size or "md")
 	check("toward", Menu.towards, given.toward or "auto")
+	check("orientation", Menu.orientations, given.orientation or "horizontal")
 	given._menuEntries = normalize(given.items)
 	given._menuMount, given._menuKeep = Deferred.mode(given, "Menu")
 	if given.onBuild ~= nil and type(given.onBuild) ~= "function" then
@@ -1292,6 +1815,46 @@ function Menu.new(props: { [string]: any }?)
 				return
 			end
 		end
+	end
+	-- Moves through items in a scrolling arc without selecting.
+	function handle.step(h, delta: number)
+		if not h.destroyed and h._stepActive then
+			h._stepActive(delta)
+		end
+	end
+	-- LB / RB while a scrolling arc is open (InputManager.shoulder).
+	function handle.shoulder(h, step: number): boolean
+		if h.destroyed or h:get("open") ~= true or not (h._isArcScroll and h._isArcScroll()) then
+			return false
+		end
+		if h._casHandledShoulder and h._casHandledShoulder() then
+			return true
+		end
+		if h._stepActive then
+			h._stepActive(step)
+		end
+		return true
+	end
+	-- Arrows or D-pad while a scrolling arc is open (InputManager.nudge).
+	function handle.nudge(h, dx: number, dy: number): boolean
+		if h.destroyed or h:get("open") ~= true or not (h._isArcScroll and h._isArcScroll()) then
+			return false
+		end
+		local isVertical = h.orientation and h.orientation() == "vertical"
+		local step = 0
+		if isVertical and dy ~= 0 then
+			local up = h._arcUp or -1
+			step = if dy < 0 then -up else up
+		elseif not isVertical and dx ~= 0 then
+			step = if dx < 0 then -1 else 1
+		end
+		if step == 0 then
+			return false
+		end
+		if h._stepActive then
+			h._stepActive(step)
+		end
+		return true
 	end
 	-- Builds the rows and buttons now, without opening. Nothing happens once they are built.
 	function handle.build(h)

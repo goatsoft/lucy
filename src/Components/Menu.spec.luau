@@ -680,5 +680,274 @@ return function()
 				end).to.throw()
 			end)
 		end)
+
+		describe("scrolling arc", function()
+			local function nineItems(): { any }
+				local list = {}
+				for i = 1, 9 do
+					table.insert(list, {
+						value = `weapon_{i}`,
+						label = `Weapon {i} Extended Tactical Loadout Name`,
+					})
+				end
+				return list
+			end
+
+			it("places slots symmetrically on a centered horizontal arc", function()
+				local points, tilts = Menu.scrollArc(5, 100, 900, -1)
+				expect(#points).to.equal(5)
+				expect(#tilts).to.equal(5)
+				-- Center slot is at (0, 0) with 0 tilt
+				expect(near(points[3], Vector2.zero)).to.equal(true)
+				expect(tilts[3]).to.be.near(0, 0.01)
+				-- Symmetric left and right, outer tiles sit lower than the center (Y > 0)
+				expect(points[1].X).to.be.near(-points[5].X, 0.1)
+				expect(points[1].Y).to.be.near(points[5].Y, 0.1)
+				expect(points[1].Y > points[2].Y).to.equal(true)
+				expect(points[2].Y > points[3].Y).to.equal(true)
+				expect(tilts[1] < 0 and tilts[5] > 0).to.equal(true)
+				expect(tilts[1]).to.be.near(-tilts[5], 0.01)
+
+				-- Vertical orientation spreads along Y and bows gently along X
+				local vPoints, vTilts = Menu.scrollArc(5, 72, 900, -1, "vertical", 1)
+				expect(#vPoints).to.equal(5)
+				expect(near(vPoints[3], Vector2.zero)).to.equal(true)
+				expect(vTilts[3]).to.be.near(0, 0.01)
+				expect(vPoints[1].Y).to.be.near(-vPoints[5].Y, 0.1)
+				expect(vPoints[1].X).to.be.near(vPoints[5].X, 0.1)
+				expect(vPoints[1].X > vPoints[3].X).to.equal(true)
+			end)
+
+			it("computes the visible window to keep the active item in view", function()
+				expect(Menu.scrollWindow(1, 1, 9, 5)).to.equal(1)
+				expect(Menu.scrollWindow(5, 1, 9, 5)).to.equal(1)
+				expect(Menu.scrollWindow(6, 1, 9, 5)).to.equal(2)
+				expect(Menu.scrollWindow(9, 1, 9, 5)).to.equal(5)
+				expect(Menu.scrollWindow(4, 5, 9, 5)).to.equal(4)
+				expect(Menu.scrollWindow(1, 5, 9, 5)).to.equal(1)
+			end)
+
+			it(
+				"shows at most maxVisible items, hides the rest from focus, and fades only edges with more items",
+				function()
+					local selected = nil
+					local menu = make({
+						variant = "arc",
+						scroll = true,
+						maxVisible = 5,
+						shape = "sharp",
+						tileSize = Vector2.new(96, 64),
+						items = nineItems(),
+						onSelect = function(value)
+							selected = value
+						end,
+					})
+					menu:open()
+					Harness.flush()
+
+					-- Only 5 items visible and focusable; items 6..9 hidden and not selectable
+					expect(menu.windowStart()).to.equal(1)
+					expect(menu.activeIndex()).to.equal(1)
+					for i = 1, 5 do
+						expect(menu.slices[i].Visible).to.equal(true)
+						expect(menu.slices[i].Selectable).to.equal(true)
+						expect(menu.slices[i].Interactable).to.equal(true)
+						expect(menu.slices[i].Size).to.equal(UDim2.fromOffset(96, 64))
+					end
+					for i = 6, 9 do
+						expect(menu.slices[i].Visible).to.equal(false)
+						expect(menu.slices[i].Selectable).to.equal(false)
+						expect(menu.slices[i].Interactable).to.equal(false)
+					end
+
+					-- At start: right edge fades, left edge does not
+					expect(menu.slices[1]:HasTag("ui-menu-fade-left")).to.equal(false)
+					expect(menu.slices[5]:HasTag("ui-menu-fade-right")).to.equal(true)
+
+					-- Step right to item 6: window shifts to 2..6, both edges fade, nothing selected
+					for _ = 1, 5 do
+						menu:step(1)
+					end
+					Harness.flush()
+					expect(selected).to.equal(nil)
+					expect(menu:get("open")).to.equal(true)
+					expect(menu.activeIndex()).to.equal(6)
+					expect(menu.windowStart()).to.equal(2)
+					expect(menu.slices[1].Visible).to.equal(false)
+					expect(menu.slices[1].Selectable).to.equal(false)
+					expect(menu.slices[2]:HasTag("ui-menu-fade-left")).to.equal(true)
+					expect(menu.slices[6]:HasTag("ui-menu-fade-right")).to.equal(true)
+
+					-- Step to the last item (9): window is 5..9, left fades, right does not
+					for _ = 1, 5 do
+						menu:step(1)
+					end
+					Harness.flush()
+					expect(menu.activeIndex()).to.equal(9)
+					expect(menu.windowStart()).to.equal(5)
+					expect(menu.slices[5]:HasTag("ui-menu-fade-left")).to.equal(true)
+					expect(menu.slices[9]:HasTag("ui-menu-fade-right")).to.equal(false)
+
+					-- Step back to item 1: window returns to 1..5
+					for _ = 1, 10 do
+						menu:step(-1)
+					end
+					Harness.flush()
+					expect(menu.activeIndex()).to.equal(1)
+					expect(menu.windowStart()).to.equal(1)
+					expect(menu.slices[1]:HasTag("ui-menu-fade-left")).to.equal(false)
+					expect(menu.slices[5]:HasTag("ui-menu-fade-right")).to.equal(true)
+				end
+			)
+
+			it("captures LB/RB only while open, moves without equipping, and cancels on back", function()
+				local selected = nil
+				local menu = make({
+					variant = "arc",
+					scroll = true,
+					maxVisible = 5,
+					items = nineItems(),
+					onSelect = function(value)
+						selected = value
+					end,
+				})
+				-- Closed: shoulder is not captured
+				expect(app.input:shoulder(1)).to.equal(false)
+
+				menu:open()
+				Harness.flush()
+				app.input:focus(menu.slices[1])
+				expect(app.input:shoulder(1)).to.equal(true)
+				Harness.flush()
+				expect(menu.activeIndex()).to.equal(2)
+				expect(app.input:focused()).to.equal(menu.slices[2])
+				expect(selected).to.equal(nil)
+
+				expect(app.input:shoulder(-1)).to.equal(true)
+				Harness.flush()
+				expect(menu.activeIndex()).to.equal(1)
+				expect(app.input:focused()).to.equal(menu.slices[1])
+
+				-- Horizontal D-pad / Left Stick nudge moves right and left
+				expect(app.input:nudge(1, 0)).to.equal(true)
+				Harness.flush()
+				expect(menu.activeIndex()).to.equal(2)
+				expect(app.input:nudge(-1, 0)).to.equal(true)
+				Harness.flush()
+				expect(menu.activeIndex()).to.equal(1)
+
+				-- Back cancels without selecting
+				app.input:back()
+				Harness.flush()
+				expect(menu:get("open")).to.equal(false)
+				expect(selected).to.equal(nil)
+				-- Closed again: shoulder is no longer captured
+				expect(app.input:shoulder(1)).to.equal(false)
+			end)
+
+			it("renders custom tile content and makes the whole tile selectable", function()
+				local built = 0
+				local selected = nil
+				local items = {}
+				for i = 1, 3 do
+					table.insert(items, {
+						value = `gun_{i}`,
+						label = `Gun {i}`,
+						content = function()
+							built += 1
+							return Element.new("Frame", {
+								Name = "CustomWeaponCard",
+								Size = UDim2.fromScale(1, 1),
+								BackgroundTransparency = 1,
+							})
+						end,
+					})
+				end
+				local menu = make({
+					variant = "arc",
+					scroll = true,
+					maxVisible = 5,
+					shape = "sharp",
+					tileSize = Vector2.new(104, 68),
+					items = items,
+					onSelect = function(value)
+						selected = value
+					end,
+				})
+				menu:open()
+				Harness.flush()
+				expect(built).to.equal(3)
+				expect(menu.slices[1]:FindFirstChild("CustomWeaponCard")).to.be.ok()
+				-- Custom content suppresses the default Caption and Mark
+				expect(menu.slices[1]:FindFirstChild("Caption")).to.equal(nil)
+				expect(menu.slices[1]:FindFirstChild("Mark")).to.equal(nil)
+				-- Hit button covers the whole tile
+				local hit = menu.slices[1]:FindFirstChild("Hit") :: TextButton?
+				expect(hit).to.be.ok()
+				expect((hit :: TextButton).Size).to.equal(UDim2.fromScale(1, 1))
+				-- Selecting closes and reports value
+				menu:select("gun_2")
+				expect(selected).to.equal("gun_2")
+				expect(menu:get("open")).to.equal(false)
+			end)
+
+			it("centres and focuses the current value when opened", function()
+				local current = Reactive.ref("weapon_5")
+				local menu = make({
+					variant = "arc",
+					scroll = true,
+					maxVisible = 5,
+					value = current,
+					items = nineItems(),
+				})
+				menu:open()
+				Harness.flush()
+				expect(menu.activeIndex()).to.equal(5)
+				expect(menu.windowStart()).to.equal(3)
+				menu:close()
+				Harness.flush()
+				current("weapon_8")
+				menu:open()
+				Harness.flush()
+				expect(menu.activeIndex()).to.equal(8)
+				expect(menu.windowStart()).to.equal(5)
+			end)
+
+			it(
+				"stays centered above a bottom-center anchor on compact desktop and landscape phone",
+				function()
+					for _, view in { Vector2.new(800, 600), Vector2.new(667, 375) } do
+						local tile = Vector2.new(96, 64)
+						local anchorCenter = Vector2.new(view.X / 2, view.Y - 48)
+						local anchorHalfY = 24
+						local visible = 5
+						local maxSpan = math.max(tile.X, view.X - Overlay.margin * 2 - tile.X)
+						local step = math.min(tile.X + Menu.scrollArcGap, maxSpan / (visible - 1))
+						local arcPoints = Menu.scrollArc(visible, step, Menu.fanRadius, -1)
+						local maxDrop = 0
+						for _, pt in arcPoints do
+							maxDrop = math.max(maxDrop, pt.Y)
+						end
+						local origin = Vector2.new(
+							anchorCenter.X,
+							anchorCenter.Y - (anchorHalfY + 12 + tile.Y / 2 + maxDrop)
+						)
+						local pad =
+							{ left = tile.X / 2, right = tile.X / 2, top = tile.Y / 2, bottom = tile.Y / 2 }
+						origin += Menu.nudge(origin, arcPoints, pad, view, Overlay.margin)
+						-- Centered horizontally on the anchor
+						expect(origin.X).to.be.near(anchorCenter.X, 0.5)
+						-- Every visible tile is inside the viewport and above the anchor
+						for _, pt in arcPoints do
+							local pos = origin + pt
+							expect(pos.X - tile.X / 2 >= Overlay.margin - 0.5).to.equal(true)
+							expect(pos.X + tile.X / 2 <= view.X - Overlay.margin + 0.5).to.equal(true)
+							expect(pos.Y - tile.Y / 2 >= Overlay.margin - 0.5).to.equal(true)
+							expect(pos.Y + tile.Y / 2 <= anchorCenter.Y - anchorHalfY).to.equal(true)
+						end
+					end
+				end
+			)
+		end)
 	end)
 end

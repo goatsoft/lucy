@@ -57,8 +57,17 @@ end)
 | `width` | number | `220` | | List: at least this wide (and at least the anchor's width when above or below it) |
 | `radius` | number | by item count, `900` for a fan | | Ring: the distance from the centre to each button. Fan: the radius of its curve (larger is straighter) |
 | `toward` | string | `"auto"` | | Fan: the side its labels go, `left` or `right`; `auto` puts them toward the middle of the screen |
-| `shape` | string or responsive | `"round"` | | Ring and fan buttons: `round`, `squircle` or `square`, see [Button shapes](#button-shapes) |
+| `shape` | string or responsive | `"round"` | | Ring and fan buttons: `round`, `squircle`, `square` or `sharp`, see [Button shapes](#button-shapes) |
 | `size` | string or responsive | `"md"` | | `md` or `lg`, like a [Button](button.md)'s: `lg` rows are as tall as a large button with larger text, and `lg` ring and fan buttons are bigger, with larger icons and labels |
+| `scroll` | boolean | `false` | | Arc: when `true`, shows one centred scrolling arc instead of wrapping into columns |
+| `value` | any or ref | | | Scrolling arc: the currently selected item's value; opening focuses and centres it in the visible window |
+| `orientation` | string or responsive | `"horizontal"` | | Scrolling arc: `"horizontal"` (centred horizontal arc above or below its anchor) or `"vertical"` (standard rising/dropping fan arc above its anchor, limited to `maxVisible` with scrolling) |
+| `maxVisible` | number or responsive | `5` | | Scrolling arc: maximum number of items visible at once |
+| `scrollSpeed` | number or ref | `7` | | Scrolling arc: spring speed in Hz for sliding along the arc (higher is faster) |
+| `scrollDamping` | number or ref | `1` | | Scrolling arc: spring damping (`1` is smooth with no bounce; below `1` bounces) |
+| `fadeMargin` | number or ref | `0.95` | | Scrolling arc: how far past the visible edge (in slot units, `0` to `1`) a sliding tile stays visible |
+| `tileSize` | `Vector2` or responsive | | | Ring and arc: custom width and height for each tile, such as compact rectangular cards |
+| `renderItem` | function | | | `(item, index, slice) -> Instance?`: builds custom content inside each ring or arc tile, replacing its default icon and label |
 | `onSelect` | function | | | Called with `(value, handle)` when the player picks an action |
 | `mount` | string | `"shown"` | | When its rows and buttons are built: `"shown"` the first time it opens, `"immediate"` when it is made ([Building its rows](#building-its-rows)) |
 | `keep` | boolean | `true` | | `false` takes its rows away once it has closed and builds them again the next time it opens. With `mount = "shown"` only |
@@ -80,6 +89,9 @@ An item is a value, shown as its text, or a table with `value`, and optionally:
 - `hint`: the name of an [action](../guide/actions.md). The list shows its key
   beside the item, so a player learns the shortcut.
 - `disabled`: shown faded, and cannot be picked.
+- `content`: an `Instance` or `function(item, slice)` that builds custom content
+  inside a ring or arc tile, replacing the default icon and caption. The whole
+  tile stays selectable.
 
 `label`, `icon` and `disabled` can also be a ref or a getter, so a menu made
 once keeps up with the game (see [Items that change](#items-that-change)).
@@ -149,6 +161,7 @@ game's buttons:
 - **`squircle`:** rounded squares, softer than a square and firmer than a
   circle.
 - **`square`:** squares with the theme's medium corner radius.
+- **`sharp`:** square corners with no rounding.
 
 Like `variant`, it takes a responsive value.
 
@@ -286,9 +299,12 @@ When it closes, the anchor is selected again on a controller.
 | `menu:close()` | Closes it |
 | `menu:toggle()` | Opens it if closed, closes it if open |
 | `menu:select(value)` | Picks `value` as if the player had, and closes it |
+| `menu:step(delta)` | Scrolling arc: moves the active item by `delta` (`-1` or `1`) without selecting |
 | `menu:build()` | Builds its rows and buttons now without opening it. Does nothing once they are built |
 | `menu.items` | Its list rows, one per item in order (`nil` until built) |
 | `menu.slices` | Its ring and fan buttons, one per item in order (`nil` until built) |
+| `menu.activeIndex()` | Scrolling arc: the index of the active item |
+| `menu.windowStart()` | Scrolling arc: the first visible item index in the current window |
 | `menu.variant()` | The variant in use: `list`, `radial` or `arc` |
 | `menu.shape()` | The button shape in use: `round`, `squircle` or `square` |
 | `menu.size()` | The size in use: `md` or `lg` |
