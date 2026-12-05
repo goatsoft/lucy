@@ -4,6 +4,12 @@ What changed in each version of Lucy (`goatsoft/lucy`, published on pesde and
 Forest). The npm packages keep their own: `libs/icons/CHANGELOG.md` and
 `libs/mcp/CHANGELOG.md`.
 
+## 0.4.4
+
+Features:
+
+- Added an opt-in scrolling layout (`scroll = true`) to `Lucy.Menu`'s `arc` variant with horizontal and vertical orientations, configurable `maxVisible`, `tileSize`, `shape = "sharp"`, custom tile `content` / `renderItem`, optional `value` centring, spring motion tuning (`scrollSpeed`, `scrollDamping`, `fadeMargin`), and full mouse wheel, touch swipe, keyboard and controller (`LB`/`RB`, D-pad/stick, `A`/`B`) support.
+
 ## 0.4.3
 
 Fixes:
