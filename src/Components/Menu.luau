@@ -593,6 +593,11 @@ Menu.rules = {
 		properties = { BackgroundColor3 = "$Accent" },
 	},
 	{
+		selector = ".ui-menu-slice.ui-menu-active::UIStroke",
+		priority = 12,
+		properties = { Color = "$Ring", Thickness = 3, Transparency = 0 },
+	},
+	{
 		selector = ".ui-menu-slice.ui-menu-fade-left",
 		priority = 15,
 		properties = { BackgroundTransparency = 0.45 },
@@ -771,16 +776,19 @@ local spec: Component.Spec = {
 			end
 			return firstUsable()
 		end
+		local function wrapsLayout(): boolean
+			return isWrap and count > visibleLimit()
+		end
 		local function centeredWindow(target: number): number
 			local visible = visibleLimit()
-			if isWrap and count > 1 then
+			if wrapsLayout() then
 				return target - math.floor((visible - 1) / 2)
 			end
 			local maxStart = math.max(1, count - visible + 1)
 			return math.clamp(target - math.floor((visible - 1) / 2), 1, maxStart)
 		end
 		local function slotFor(index: number, offset: number, visible: number): number
-			if isWrap and count > 1 then
+			if wrapsLayout() then
 				local mid = (visible + 1) / 2
 				local centerItem = offset + mid - 1
 				local raw = (index - centerItem) % count
@@ -1077,7 +1085,7 @@ local spec: Component.Spec = {
 				end
 				activeIndex(nextIndex)
 				local prevStart: number = Reactive.peek(windowStart) :: any
-				if isWrap and count > 1 then
+				if wrapsLayout() then
 					if stepsTaken > 0 then
 						windowStart(prevStart + dir * stepsTaken)
 					end

@@ -974,6 +974,32 @@ return function()
 				Harness.flush()
 				expect(menu.activeIndex()).to.equal(5)
 			end)
+
+			it("keeps window steady when wrap = true and count <= maxVisible (e.g. 2 items)", function()
+				local menu = make({
+					variant = "arc",
+					scroll = true,
+					wrap = true,
+					maxVisible = 3,
+					value = 1,
+					items = {
+						{ value = 1, label = "Pipe" },
+						{ value = 2, label = "Pistol" },
+					},
+				})
+				menu:open()
+				Harness.flush()
+				expect(menu.activeIndex()).to.equal(1)
+				expect(menu.windowStart()).to.equal(1)
+				menu:step(1)
+				Harness.flush()
+				expect(menu.activeIndex()).to.equal(2)
+				expect(menu.windowStart()).to.equal(1)
+				menu:step(1)
+				Harness.flush()
+				expect(menu.activeIndex()).to.equal(1)
+				expect(menu.windowStart()).to.equal(1)
+			end)
 		end)
 	end)
 end

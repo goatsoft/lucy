@@ -4,6 +4,13 @@ What changed in each version of Lucy (`goatsoft/lucy`, published on pesde and
 Forest). The npm packages keep their own: `libs/icons/CHANGELOG.md` and
 `libs/mcp/CHANGELOG.md`.
 
+## 0.4.6
+
+Fixes:
+
+- **Scrolling arc wrapping with few items:** `Lucy.Menu` with `wrap = true` now keeps `windowStart` steady when `count <= maxVisible` (e.g. 2 weapons in a 3-slot arc) instead of bouncing tiles, while still wrapping `activeIndex` smoothly.
+- **Active arc ring:** Scrolling arc tiles now draw the theme's `$Ring` border on `.ui-menu-slice.ui-menu-active` so the active tile stays clearly highlighted even when gamepad movement keeps `GuiService.SelectedObject` clear.
+
 ## 0.4.5
 
 Features:
