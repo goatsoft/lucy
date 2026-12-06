@@ -948,6 +948,32 @@ return function()
 					end
 				end
 			)
+
+			it("wraps endlessly in both directions when wrap = true", function()
+				local items = {}
+				for i = 1, 5 do
+					table.insert(items, { value = i, label = "Item " .. i })
+				end
+				local menu = make({
+					variant = "arc",
+					scroll = true,
+					wrap = true,
+					maxVisible = 3,
+					value = 5,
+					items = items,
+				})
+				menu:open()
+				Harness.flush()
+				expect(menu.activeIndex()).to.equal(5)
+				-- Stepping right from the last item wraps smoothly to 1
+				menu:step(1)
+				Harness.flush()
+				expect(menu.activeIndex()).to.equal(1)
+				-- Stepping left from 1 wraps smoothly back to 5
+				menu:step(-1)
+				Harness.flush()
+				expect(menu.activeIndex()).to.equal(5)
+			end)
 		end)
 	end)
 end

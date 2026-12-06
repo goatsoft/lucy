@@ -730,6 +730,7 @@ local spec: Component.Spec = {
 			return not isList()
 		end
 		local isScroll = p.scroll == true
+		local isWrap = isScroll and p.wrap == true
 		local orientation = Composables.useResponsive(app, p.orientation or "horizontal") :: () -> string
 		h.orientation = orientation
 		local maxVisibleVal =
@@ -772,8 +773,23 @@ local spec: Component.Spec = {
 		end
 		local function centeredWindow(target: number): number
 			local visible = visibleLimit()
+			if isWrap and count > 1 then
+				return target - math.floor((visible - 1) / 2)
+			end
 			local maxStart = math.max(1, count - visible + 1)
 			return math.clamp(target - math.floor((visible - 1) / 2), 1, maxStart)
+		end
+		local function slotFor(index: number, offset: number, visible: number): number
+			if isWrap and count > 1 then
+				local mid = (visible + 1) / 2
+				local centerItem = offset + mid - 1
+				local raw = (index - centerItem) % count
+				if raw > count / 2 then
+					raw -= count
+				end
+				return mid + raw
+			end
+			return index - offset + 1
 		end
 		local initial = indexOfValue()
 		local activeIndex = Reactive.ref(initial)
@@ -1038,17 +1054,36 @@ local spec: Component.Spec = {
 				local dir = if delta > 0 then 1 else -1
 				local current: number = Reactive.peek(activeIndex) :: any
 				local nextIndex = current
-				local cursor = current + dir
-				while cursor >= 1 and cursor <= count do
-					if not offOf(entries[cursor]) then
-						nextIndex = cursor
-						break
+				local stepsTaken = 0
+				if isWrap and count > 1 then
+					local cursor = current
+					for stepCount = 1, count do
+						cursor = ((cursor - 1 + dir) % count) + 1
+						if not offOf(entries[cursor]) then
+							nextIndex = cursor
+							stepsTaken = stepCount
+							break
+						end
 					end
-					cursor += dir
+				else
+					local cursor = current + dir
+					while cursor >= 1 and cursor <= count do
+						if not offOf(entries[cursor]) then
+							nextIndex = cursor
+							break
+						end
+						cursor += dir
+					end
 				end
 				activeIndex(nextIndex)
 				local prevStart: number = Reactive.peek(windowStart) :: any
-				windowStart(Menu.scrollWindow(nextIndex, prevStart, count, visibleLimit()))
+				if isWrap and count > 1 then
+					if stepsTaken > 0 then
+						windowStart(prevStart + dir * stepsTaken)
+					end
+				else
+					windowStart(Menu.scrollWindow(nextIndex, prevStart, count, visibleLimit()))
+				end
 				local isShown: boolean = Reactive.peek(shown) :: any
 				if isShown == true and slices[nextIndex] and app.input then
 					app.input:focus(slices[nextIndex])
@@ -1103,7 +1138,7 @@ local spec: Component.Spec = {
 				local function slicePos(): Vector2
 					if isArcScroll() then
 						local pr = arcParams()
-						local slot = index - scrollOffset() + 1
+						local slot = slotFor(index, scrollOffset(), pr.visible)
 						local pos = scrollArcSlot(
 							slot,
 							pr.visible,
@@ -1124,7 +1159,7 @@ local spec: Component.Spec = {
 					end
 					if isArcScroll() then
 						local pr = arcParams()
-						local slot = index - scrollOffset() + 1
+						local slot = slotFor(index, scrollOffset(), pr.visible)
 						local _, tilt = scrollArcSlot(
 							slot,
 							pr.visible,
@@ -1152,8 +1187,9 @@ local spec: Component.Spec = {
 						return true
 					end
 					local margin = math.clamp(Reactive.toValue(fadeMargin) :: number, 0, 1)
-					local slot = index - scrollOffset() + 1
-					return slot > (1 - margin) and slot < (visibleLimit() + margin)
+					local visible = visibleLimit()
+					local slot = slotFor(index, scrollOffset(), visible)
+					return slot > (1 - margin) and slot < (visible + margin)
 				end
 				local slice = Element.new("TextButton", {
 					Name = `Slice{index}`,

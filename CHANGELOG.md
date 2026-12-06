@@ -4,6 +4,12 @@ What changed in each version of Lucy (`goatsoft/lucy`, published on pesde and
 Forest). The npm packages keep their own: `libs/icons/CHANGELOG.md` and
 `libs/mcp/CHANGELOG.md`.
 
+## 0.4.5
+
+Features:
+
+- **Endless wrap-around scrolling arcs:** `Lucy.Menu`'s scrolling `arc` (`scroll = true`) now supports `wrap = true`, letting players step and swipe continuously past the last item straight back to the first (and vice versa) with seamless spring motion.
+
 ## 0.4.4
 
 Features:
